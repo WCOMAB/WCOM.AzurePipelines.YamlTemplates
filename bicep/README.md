@@ -17,7 +17,9 @@ Azure DevOps YAML template is used to build, validate and deploy resources to Az
  resourceGroupFormat     | string   | No           | '{0}-{1}-{2}'                                                  | The format for the resourceGroup name.
  acr                     | string   | No           | format('{0}acr{1}{2}', system, env, suffix)                    | The resource name.
  preBuildScript          | object   | No           |                                                                | Object containing pre-build parameters.
+ preDeploymentScript     | object   | No           |                                                                | Object containing pre-deployment parameters. Runs in each deploy job after the artifact downloads and before `az deployment group create`.
  postDeploymentScript    | object   | No           |                                                                | Object containing post-deployment parameters.
+ deploymentArtifactPath  | string   | No           | ''                                                             | Folder to publish from the build job as the `{artifactNamePrefix}$(Build.DefinitionName)deployment` artifact, for example files written by `preBuildScript`. Each deploy job downloads it to `$(Pipeline.Workspace)/{artifactNamePrefix}$(Build.DefinitionName)deployment` before the pre-deployment script. Empty means no extra artifact.
  environments            | array    | Yes          |                                                                | Array of environments and environment specific parameters.
  artifactNamePrefix      | string   | No           |                                                                | Prefix for artifacts created by this pipeline.
  projectRoot             | string   | No           |                                                                | For changing the root of the project, ie where main.bicep or other files are located.
@@ -46,6 +48,12 @@ Azure DevOps YAML template is used to build, validate and deploy resources to Az
  azureSubscription| string   | No           |                   | Azure Resource Manager subscription for Azure CLI execution. If specified, script runs using Azure CLI task.
  env              | object   | No           |                   | Dictionary of environment variables to pass to the script.
 
+## Pre-Deployment
+
+Same fields as [Post-Deployment](#post-deployment). The script runs in each environment's deploy job, after the ARM artifact (and the `deploymentArtifactPath` artifact, when set) is downloaded and before `az deployment group create`. The default display names start with `Pre-Deployment`, and the Azure CLI task defaults to the environment's deploy service connection.
+
+Deployment jobs do not check out the repository. To run a script from the repository, write it to a folder in `preBuildScript` (or copy it there), set `deploymentArtifactPath` to that folder, and point `filePath` at `$(Pipeline.Workspace)/{artifactNamePrefix}$(Build.DefinitionName)deployment/...`.
+
 ## Post-Deployment
 
  **Parameters**    | **Type** | **Required** | **Default value** | **Description**
@@ -71,6 +79,7 @@ Azure DevOps YAML template is used to build, validate and deploy resources to Az
  env                  | string   | Yes          |                   | The target environment.
  name                 | string   | Yes          |                   | The target environment name.
  extraParameters      | string   | No           |                   | Used for passing extra parameters to the template.
+ preDeploymentScript  | object   | No           |                   | Overrides root preDeploymentScript for this environment.
  postDeploymentScript | object   | No           |                   | Overrides root postDeploymentScript for this environment.
  deploy               | bool     | No           | true              | Allow deploy to Resource group.
  publish              | bool     | No           | true              | Allow publish of modules to container registry.
@@ -150,6 +159,12 @@ stages:
       pwsh: false
       workingDirectory: workingDirectory
       bashEnvValue: bashEnvValue
+    deploymentArtifactPath: $(Build.ArtifactStagingDirectory)/deployment
+    preDeploymentScript:
+      scriptType: pscore
+      targetType: filePath
+      filePath: $(Pipeline.Workspace)/prefix$(Build.DefinitionName)deployment/Pre-Deploy.ps1
+      displayName: Pre-deploy upload
     postDeploymentScript:
       scriptType: bash
       targetType: inline

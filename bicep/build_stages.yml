@@ -27,3 +27,5 @@ stages:
               validateBicep: ${{ coalesce(parameters.validateBicep, true) }}
               projectRoot: ${{ coalesce(parameters.projectRoot, '.') }}
               artifactNamePrefix: ${{ parameters.artifactNamePrefix }}
+              ${{ if parameters.deploymentArtifactPath }}:
+                deploymentArtifactPath: ${{ parameters.deploymentArtifactPath }}
