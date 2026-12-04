@@ -1,51 +1,55 @@
+parameters:
+  script: {}
+  label: 'Post-Deployment'
+  azureSubscription: ''
 steps:
-- ${{ if in(coalesce(parameters.postDeploymentScript.scriptType, ''), 'pscore', 'bash') }}:
-  - ${{ if or(gt(length(coalesce(parameters.postDeploymentScript.azureSubscription, '')), 0), gt(length(coalesce(parameters.azureSubscription, '')), 0)) }}:
+- ${{ if in(coalesce(parameters.script.scriptType, ''), 'pscore', 'bash') }}:
+  - ${{ if or(gt(length(coalesce(parameters.script.azureSubscription, '')), 0), gt(length(coalesce(parameters.azureSubscription, '')), 0)) }}:
     - task: AzureCLI@2
-      displayName: ${{ coalesce(parameters.postDeploymentScript.displayName, format('Post-Deployment Azure {0} {1} script', parameters.postDeploymentScript.scriptType, parameters.postDeploymentScript.targetType)) }}
+      displayName: ${{ coalesce(parameters.script.displayName, format('{0} Azure {1} {2} script', parameters.label, parameters.script.scriptType, parameters.script.targetType)) }}
       inputs:
-        azureSubscription: ${{ coalesce(parameters.postDeploymentScript.azureSubscription, parameters.azureSubscription) }}
-        scriptType: ${{ parameters.postDeploymentScript.scriptType }}
-        scriptLocation: ${{ replace(replace(parameters.postDeploymentScript.targetType, 'filePath', 'scriptPath'), 'inline', 'inlineScript') }}
-        scriptPath: ${{ parameters.postDeploymentScript.filePath }}
-        inlineScript: ${{ parameters.postDeploymentScript.script }}
-        arguments: ${{ parameters.postDeploymentScript.arguments }}
-        failOnStandardError: ${{ parameters.postDeploymentScript.failOnStderr }}
-        workingDirectory: ${{ parameters.postDeploymentScript.workingDirectory }}
+        azureSubscription: ${{ coalesce(parameters.script.azureSubscription, parameters.azureSubscription) }}
+        scriptType: ${{ parameters.script.scriptType }}
+        scriptLocation: ${{ replace(replace(parameters.script.targetType, 'filePath', 'scriptPath'), 'inline', 'inlineScript') }}
+        scriptPath: ${{ parameters.script.filePath }}
+        inlineScript: ${{ parameters.script.script }}
+        arguments: ${{ parameters.script.arguments }}
+        failOnStandardError: ${{ parameters.script.failOnStderr }}
+        workingDirectory: ${{ parameters.script.workingDirectory }}
       env:
         SYSTEM_ACCESSTOKEN: $(System.AccessToken)
-        ${{ each var in parameters.postDeploymentScript.env }}:
+        ${{ each var in parameters.script.env }}:
           ${{ var.key }}: ${{ var.value }}
 
   - ${{ else }}:
-    - ${{ if eq(parameters.postDeploymentScript.scriptType, 'pscore') }}:
+    - ${{ if eq(parameters.script.scriptType, 'pscore') }}:
       - task: Powershell@2
-        displayName: ${{ coalesce(parameters.postDeploymentScript.displayName, format('Post-Deployment PowerShell {0} script', parameters.postDeploymentScript.targetType)) }}
+        displayName: ${{ coalesce(parameters.script.displayName, format('{0} PowerShell {1} script', parameters.label, parameters.script.targetType)) }}
         inputs:
-          targetType: ${{ parameters.postDeploymentScript.targetType }}
-          filePath: ${{ parameters.postDeploymentScript.filePath }}
-          script: ${{ parameters.postDeploymentScript.script }}
-          arguments: ${{ parameters.postDeploymentScript.arguments }}
-          failOnStderr: ${{ parameters.postDeploymentScript.failOnStderr }}
-          showWarnings: ${{ parameters.postDeploymentScript.showWarnings }}
-          pwsh: ${{ parameters.postDeploymentScript.pwsh }}
+          targetType: ${{ parameters.script.targetType }}
+          filePath: ${{ parameters.script.filePath }}
+          script: ${{ parameters.script.script }}
+          arguments: ${{ parameters.script.arguments }}
+          failOnStderr: ${{ parameters.script.failOnStderr }}
+          showWarnings: ${{ parameters.script.showWarnings }}
+          pwsh: ${{ parameters.script.pwsh }}
         env:
           SYSTEM_ACCESSTOKEN: $(System.AccessToken)
-          ${{ each var in parameters.postDeploymentScript.env }}:
+          ${{ each var in parameters.script.env }}:
             ${{ var.key }}: ${{ var.value }}
 
-    - ${{ if eq(parameters.postDeploymentScript.scriptType, 'bash') }}:
+    - ${{ if eq(parameters.script.scriptType, 'bash') }}:
       - task: Bash@3
-        displayName: ${{ coalesce(parameters.postDeploymentScript.displayName, format('Post-Deployment Bash {0} script', parameters.postDeploymentScript.targetType)) }}
+        displayName: ${{ coalesce(parameters.script.displayName, format('{0} Bash {1} script', parameters.label, parameters.script.targetType)) }}
         inputs:
-          targetType: ${{ parameters.postDeploymentScript.targetType }}
-          filePath: ${{ parameters.postDeploymentScript.filePath }}
-          script: ${{ parameters.postDeploymentScript.script }}
-          arguments: ${{ parameters.postDeploymentScript.arguments }}
-          failOnStderr: ${{ parameters.postDeploymentScript.failOnStderr }}
-          workingDirectory: ${{ parameters.postDeploymentScript.workingDirectory }}
-          bashEnvValue: ${{ parameters.postDeploymentScript.bashEnvValue }}
+          targetType: ${{ parameters.script.targetType }}
+          filePath: ${{ parameters.script.filePath }}
+          script: ${{ parameters.script.script }}
+          arguments: ${{ parameters.script.arguments }}
+          failOnStderr: ${{ parameters.script.failOnStderr }}
+          workingDirectory: ${{ parameters.script.workingDirectory }}
+          bashEnvValue: ${{ parameters.script.bashEnvValue }}
         env:
           SYSTEM_ACCESSTOKEN: $(System.AccessToken)
-          ${{ each var in parameters.postDeploymentScript.env }}:
+          ${{ each var in parameters.script.env }}:
             ${{ var.key }}: ${{ var.value }}

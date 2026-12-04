@@ -31,6 +31,12 @@ stages:
               resourceGroup: ${{ format(coalesce(coalesce(environment.resourceGroupFormat, parameters.resourceGroupFormat), '{0}-{1}-{2}'), parameters.system, environment.env, parameters.suffix, environment.name) }}
               extraParameters : ${{ environment.extraParameters }}
               artifactNamePrefix: ${{ parameters.artifactNamePrefix }}
+              ${{ if parameters.deploymentArtifactPath }}:
+                deploymentArtifactPath: ${{ parameters.deploymentArtifactPath }}
+              ${{ if environment.preDeploymentScript }}:
+                preDeploymentScript: ${{ environment.preDeploymentScript }}
+              ${{ elseif parameters.preDeploymentScript }}:
+                preDeploymentScript: ${{ parameters.preDeploymentScript }}
               ${{ if environment.postDeploymentScript }}:
                 postDeploymentScript: ${{ environment.postDeploymentScript }}
               ${{ elseif parameters.postDeploymentScript }}:

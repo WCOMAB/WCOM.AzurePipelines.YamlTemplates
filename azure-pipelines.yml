@@ -101,6 +101,39 @@ stages:
       - env: dev
         name: Bicep_Development
 
+  #Bicep Pre-Deployment Script Intregration Test
+- template: bicep/stages.yml
+  parameters:
+    system: test
+    devopsOrg: wcom-public
+    suffix: do
+    build: BicepPreDeploy_Development
+    artifactNamePrefix: BicepPreDeploy
+    projectRoot: tests/integration/src/Bicep
+    validateBicep: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+    shouldDeploy: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+    deploymentArtifactPath: $(Build.ArtifactStagingDirectory)/deployment
+    preBuildScript:
+      scriptType: pscore
+      targetType: inline
+      pwsh: true
+      script: |
+        [string] $Target = Join-Path '$(Build.ArtifactStagingDirectory)' 'deployment'
+        New-Item -ItemType Directory -Path $Target -Force | Out-Null
+        Set-Content -Path (Join-Path $Target 'deployment.txt') -Value '$(Build.BuildNumber)'
+    preDeploymentScript:
+      scriptType: pscore
+      targetType: inline
+      script: |
+        [string] $File = Join-Path '$(Pipeline.Workspace)' 'BicepPreDeploy$(Build.DefinitionName)deployment' 'deployment.txt'
+        if (!(Test-Path $File)) { throw "Missing deployment artifact file $File" }
+        [string] $Content = Get-Content -Path $File -Raw
+        Write-Host "Pre-deployment found $File with content $Content"
+    environments:
+      - env: dev
+        name: BicepPreDeploy_Development
+        publish: false
+
     #Docs Intregration Test
 - template: docs/stages.yml
   parameters:
