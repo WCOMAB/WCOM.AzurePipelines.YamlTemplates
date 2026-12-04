@@ -10,6 +10,18 @@ jobs:
               displayName: Download ${{ parameters.artifactNamePrefix }}$(Build.DefinitionName) Artifact
               artifact: ${{ parameters.artifactNamePrefix }}$(Build.DefinitionName)
 
+            - ${{ if parameters.deploymentArtifactPath }}:
+              - download: current
+                displayName: Download ${{ parameters.artifactNamePrefix }}$(Build.DefinitionName)deployment Artifact
+                artifact: ${{ parameters.artifactNamePrefix }}$(Build.DefinitionName)deployment
+
+            - ${{ if parameters.preDeploymentScript }}:
+              - template: deploy_script.yml
+                parameters:
+                  script: ${{ parameters.preDeploymentScript }}
+                  label: 'Pre-Deployment'
+                  azureSubscription: ${{ parameters.azureSubscription }}
+
             - task: AzureCLI@2
               displayName: Deploy ${{ parameters.artifactNamePrefix }}$(Build.DefinitionName) Artifact to "${{ parameters.resourceGroup }}"
               inputs:
@@ -22,5 +34,6 @@ jobs:
             - ${{ if parameters.postDeploymentScript }}:
               - template: deploy_script.yml
                 parameters:
-                  postDeploymentScript: ${{ parameters.postDeploymentScript }}
+                  script: ${{ parameters.postDeploymentScript }}
+                  label: 'Post-Deployment'
                   azureSubscription: ${{ parameters.azureSubscription }}

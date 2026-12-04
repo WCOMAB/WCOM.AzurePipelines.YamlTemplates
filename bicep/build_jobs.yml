@@ -35,6 +35,11 @@ jobs:
       displayName: 'Publish ${{ parameters.artifactNamePrefix }}$(Build.DefinitionName) Artifact'
       artifact: ${{ parameters.artifactNamePrefix }}$(Build.DefinitionName)
 
+    - ${{ if parameters.deploymentArtifactPath }}:
+      - publish: ${{ parameters.deploymentArtifactPath }}
+        displayName: 'Publish ${{ parameters.artifactNamePrefix }}$(Build.DefinitionName)deployment Artifact'
+        artifact: ${{ parameters.artifactNamePrefix }}$(Build.DefinitionName)deployment
+
     - publish: ${{ parameters.projectRoot }}/modules
       condition: eq('${{ parameters.publish }}', true)
       displayName: Publish Bicep Modules Artifact
