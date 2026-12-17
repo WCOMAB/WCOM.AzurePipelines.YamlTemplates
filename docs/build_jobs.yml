@@ -50,7 +50,17 @@ jobs:
             cp ${{ parameters.projectRoot }}/input/staticwebapp.config.json "$(build.artifactstagingdirectory)/output/${{ site.name }}/staticwebapp.config.json"
           displayName: Copy static web app config
 
-        - script: npx -y pagefind --site "$(build.artifactstagingdirectory)/output/${{ site.name }}"
+        - pwsh: |
+            [string] $Site = "$(build.artifactstagingdirectory)/output/${{ site.name }}"
+            if (Get-Command pagefind -ErrorAction SilentlyContinue) {
+              Write-Host "Using installed pagefind..."
+              pagefind --version
+              pagefind --site $Site
+            } else {
+              Write-Host "Using npx pagefind..."
+              npx -y pagefind --site $Site
+            }
+            exit $LASTEXITCODE
           displayName: Index ${{ site.name }} with Pagefind
 
         - template: ../dotnetcommon/postbuild_common.yml

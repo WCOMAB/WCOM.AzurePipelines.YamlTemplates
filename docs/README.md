@@ -1,6 +1,6 @@
 # Overview
 
-Azure DevOps Pipelines Docs is used to publish and deploy Documentation to Azure. Each site is built to HTML, indexed with Pagefind, then published as a static site artifact.
+Azure DevOps Pipelines Docs is used to publish and deploy Documentation to Azure. Each site is built to HTML, indexed with Pagefind, then published as a static site artifact. Pagefind uses a `pagefind` already on the agent PATH when available, otherwise `npx -y pagefind`.
 
 ## Parameters
 
