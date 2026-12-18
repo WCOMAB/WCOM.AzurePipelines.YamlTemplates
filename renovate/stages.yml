@@ -7,7 +7,7 @@ parameters:
   azdoMergerArguments: '-p -m -v'
   gitUserEmail: ''
   gitUserName: 'Renovate Bot'
-  renovateCommand: 'npx -c ''pwsh -File renovate.ps1'''
+  renovateCommand: 'renovate'
   rateLimitWaitSeconds: 0
   timeoutInMinutes: 0
   runs: []

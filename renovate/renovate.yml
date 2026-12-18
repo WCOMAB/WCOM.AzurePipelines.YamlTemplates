@@ -1,6 +1,6 @@
 parameters:
   renovateServiceConnection: ''
-  renovateCommand: 'npx -c ''pwsh -File renovate.ps1'''
+  renovateCommand: 'renovate'
   renovateDisplayName: 'Run Renovate'
   workingDirectory: ''
   timeoutInMinutes: 0
@@ -27,7 +27,10 @@ steps:
       $env:RENOVATE_REPOSITORIES = @'
       ${{ parameters.repositoriesJson }}
       '@
+      if (-not $env:RENOVATE_TOKEN) { throw "RENOVATE_TOKEN environment variable is not set" }
+      Write-Host "Running Renovate..."
       ${{ parameters.renovateCommand }}
+      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   env:
     ${{ each var in parameters.env }}:
       ${{ var.key }}: ${{ var.value }}

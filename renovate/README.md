@@ -7,6 +7,7 @@ The service connections must use Workload Identity Federation. Each Azure CLI st
 ## Prerequisites
 
 - The Renovate and AzDoMerger identities each need a Basic license in Azure DevOps.
+- The agent must have the Renovate CLI on `PATH`.
 
 ## Parameters
 
@@ -20,7 +21,7 @@ The service connections must use Workload Identity Federation. Each Azure CLI st
  azdoMergerArguments           | string   | No           | '-p -m -v'                                | Extra arguments passed to `azdomerger`.
  gitUserEmail                  | string   | No           |                                           | Git commit email used by Renovate.
  gitUserName                   | string   | No           | 'Renovate Bot'                            | Git commit name used by Renovate.
- renovateCommand               | string   | No           | `npx -c 'pwsh -File renovate.ps1'`        | Command used to start Renovate.
+ renovateCommand               | string   | No           | 'renovate'                                | Command used to start Renovate. The template fails the step when this command returns a non-zero exit code.
  rateLimitWaitSeconds          | number   | No           | 0                                         | Seconds to wait between AzDoMerger and Renovate. `0` skips the wait.
  timeoutInMinutes              | number   | No           | 0                                         | Step timeout in minutes. `0` keeps the default task timeout.
  runs                          | array    | No           | []                                        | Working directories to run Renovate in. Each entry is a stage. When empty, Renovate runs once from the repository root. Ignored when `repositories` is set.
@@ -118,7 +119,6 @@ stages:
     azdoMergerServiceConnection: $(azdoMergerServiceConnection)
     azdoMergerAuthor: $(azdoMergerAuthor)
     gitUserEmail: renovate@example.com
-    renovateCommand: ./renovate.ps1
     rateLimitWaitSeconds: 120
     timeoutInMinutes: 240
     env:
