@@ -34,7 +34,7 @@ stages:
         azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
         timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
 
-- ${{ if and(gt(length(parameters.repositories), 0), startsWith(convertToJson(parameters.repositories), '[{')) }}:
+- ${{ if and(gt(length(parameters.repositories), 0), parameters.repositories[0].group) }}:
   - ${{ each group in parameters.repositories }}:
     - template: run_stage.yml
       parameters:
