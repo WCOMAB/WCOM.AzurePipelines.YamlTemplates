@@ -1,0 +1,10 @@
+parameters:
+  rateLimitWaitSeconds: 0
+
+steps:
+- ${{ if gt(parameters.rateLimitWaitSeconds, 0) }}:
+  - task: Bash@3
+    displayName: Rate limit wait
+    inputs:
+      targetType: inline
+      script: sleep ${{ parameters.rateLimitWaitSeconds }}

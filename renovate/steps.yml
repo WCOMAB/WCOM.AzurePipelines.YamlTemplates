@@ -14,157 +14,68 @@ parameters:
   env: {}
 
 steps:
-- task: Bash@3
-  displayName: Setup GIT
-  inputs:
-    targetType: inline
-    script: |
-      git config --global user.email '${{ parameters.gitUserEmail }}'
-      git config --global user.name '${{ parameters.gitUserName }}'
+- template: git.yml
+  parameters:
+    gitUserEmail: ${{ parameters.gitUserEmail }}
+    gitUserName: ${{ parameters.gitUserName }}
 
-- task: AzureCLI@2
-  displayName: Run AzDoMerger
-  ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+- template: azdomerger.yml
+  parameters:
+    organization: ${{ parameters.organization }}
+    project: ${{ parameters.project }}
+    azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
+    azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
+    azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
     timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
-  inputs:
-    azureSubscription: ${{ parameters.azdoMergerServiceConnection }}
-    scriptType: pscore
-    scriptLocation: inlineScript
-    inlineScript: |
-      $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
-      if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
-      Write-Host "##vso[task.setsecret]$azdoToken"
-      $env:BEARER_TOKEN = $azdoToken
-
-      $organization = '${{ parameters.organization }}'
-      if (-not $organization) {
-        $organization = ([uri]'$(System.CollectionUri)').AbsolutePath.Trim('/').Split('/')[0]
-      }
-
-      $project = '${{ parameters.project }}'
-      if (-not $project) {
-        $project = '$(System.TeamProject)'
-      }
-
-      azdomerger $organization $project '${{ parameters.azdoMergerAuthor }}' ${{ parameters.azdoMergerArguments }}
 
 - ${{ if eq(length(parameters.runs), 0) }}:
-  - ${{ if gt(parameters.rateLimitWaitSeconds, 0) }}:
-    - task: Bash@3
-      displayName: Rate limit wait
-      inputs:
-        targetType: inline
-        script: sleep ${{ parameters.rateLimitWaitSeconds }}
+  - template: wait.yml
+    parameters:
+      rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
 
-  - task: AzureCLI@2
-    displayName: Run Renovate
-    ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+  - template: renovate.yml
+    parameters:
+      renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
+      renovateCommand: ${{ parameters.renovateCommand }}
       timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
-    inputs:
-      azureSubscription: ${{ parameters.renovateServiceConnection }}
-      scriptType: pscore
-      scriptLocation: inlineScript
-      inlineScript: |
-        $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
-        if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
-        Write-Host "##vso[task.setsecret]$azdoToken"
-        $env:RENOVATE_TOKEN = $azdoToken
-        $env:token = $azdoToken
-        ${{ parameters.renovateCommand }}
-    env:
-      ${{ each var in parameters.env }}:
-        ${{ var.key }}: ${{ var.value }}
+      env: ${{ parameters.env }}
 
-  - ${{ if gt(parameters.rateLimitWaitSeconds, 0) }}:
-    - task: Bash@3
-      displayName: Rate limit wait
-      inputs:
-        targetType: inline
-        script: sleep ${{ parameters.rateLimitWaitSeconds }}
+  - template: wait.yml
+    parameters:
+      rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
 
-  - task: AzureCLI@2
-    displayName: Run AzDoMerger
-    ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+  - template: azdomerger.yml
+    parameters:
+      organization: ${{ parameters.organization }}
+      project: ${{ parameters.project }}
+      azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
+      azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
+      azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
       timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
-    inputs:
-      azureSubscription: ${{ parameters.azdoMergerServiceConnection }}
-      scriptType: pscore
-      scriptLocation: inlineScript
-      inlineScript: |
-        $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
-        if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
-        Write-Host "##vso[task.setsecret]$azdoToken"
-        $env:BEARER_TOKEN = $azdoToken
-
-        $organization = '${{ parameters.organization }}'
-        if (-not $organization) {
-          $organization = ([uri]'$(System.CollectionUri)').AbsolutePath.Trim('/').Split('/')[0]
-        }
-
-        $project = '${{ parameters.project }}'
-        if (-not $project) {
-          $project = '$(System.TeamProject)'
-        }
-
-        azdomerger $organization $project '${{ parameters.azdoMergerAuthor }}' ${{ parameters.azdoMergerArguments }}
 
 - ${{ each run in parameters.runs }}:
-  - ${{ if gt(parameters.rateLimitWaitSeconds, 0) }}:
-    - task: Bash@3
-      displayName: Rate limit wait
-      inputs:
-        targetType: inline
-        script: sleep ${{ parameters.rateLimitWaitSeconds }}
+  - template: wait.yml
+    parameters:
+      rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
 
-  - task: AzureCLI@2
-    displayName: Run Renovate - ${{ run }}
-    ${{ if gt(parameters.timeoutInMinutes, 0) }}:
-      timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
-    inputs:
-      azureSubscription: ${{ parameters.renovateServiceConnection }}
-      scriptType: pscore
-      scriptLocation: inlineScript
+  - template: renovate.yml
+    parameters:
+      renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
+      renovateCommand: ${{ parameters.renovateCommand }}
+      renovateDisplayName: Run Renovate - ${{ run }}
       workingDirectory: ${{ run }}
-      inlineScript: |
-        $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
-        if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
-        Write-Host "##vso[task.setsecret]$azdoToken"
-        $env:RENOVATE_TOKEN = $azdoToken
-        $env:token = $azdoToken
-        ${{ parameters.renovateCommand }}
-    env:
-      ${{ each var in parameters.env }}:
-        ${{ var.key }}: ${{ var.value }}
-
-  - ${{ if gt(parameters.rateLimitWaitSeconds, 0) }}:
-    - task: Bash@3
-      displayName: Rate limit wait
-      inputs:
-        targetType: inline
-        script: sleep ${{ parameters.rateLimitWaitSeconds }}
-
-  - task: AzureCLI@2
-    displayName: Run AzDoMerger
-    ${{ if gt(parameters.timeoutInMinutes, 0) }}:
       timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
-    inputs:
-      azureSubscription: ${{ parameters.azdoMergerServiceConnection }}
-      scriptType: pscore
-      scriptLocation: inlineScript
-      inlineScript: |
-        $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
-        if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
-        Write-Host "##vso[task.setsecret]$azdoToken"
-        $env:BEARER_TOKEN = $azdoToken
+      env: ${{ parameters.env }}
 
-        $organization = '${{ parameters.organization }}'
-        if (-not $organization) {
-          $organization = ([uri]'$(System.CollectionUri)').AbsolutePath.Trim('/').Split('/')[0]
-        }
+  - template: wait.yml
+    parameters:
+      rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
 
-        $project = '${{ parameters.project }}'
-        if (-not $project) {
-          $project = '$(System.TeamProject)'
-        }
-
-        azdomerger $organization $project '${{ parameters.azdoMergerAuthor }}' ${{ parameters.azdoMergerArguments }}
+  - template: azdomerger.yml
+    parameters:
+      organization: ${{ parameters.organization }}
+      project: ${{ parameters.project }}
+      azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
+      azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
+      azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
+      timeoutInMinutes: ${{ parameters.timeoutInMinutes }}

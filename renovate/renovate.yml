@@ -1,0 +1,29 @@
+parameters:
+  renovateServiceConnection: ''
+  renovateCommand: 'npx -c ''pwsh -File renovate.ps1'''
+  renovateDisplayName: 'Run Renovate'
+  workingDirectory: ''
+  timeoutInMinutes: 0
+  env: {}
+
+steps:
+- task: AzureCLI@2
+  displayName: ${{ parameters.renovateDisplayName }}
+  ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+    timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+  inputs:
+    azureSubscription: ${{ parameters.renovateServiceConnection }}
+    scriptType: pscore
+    scriptLocation: inlineScript
+    ${{ if parameters.workingDirectory }}:
+      workingDirectory: ${{ parameters.workingDirectory }}
+    inlineScript: |
+      $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
+      if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
+      Write-Host "##vso[task.setsecret]$azdoToken"
+      $env:RENOVATE_TOKEN = $azdoToken
+      $env:token = $azdoToken
+      ${{ parameters.renovateCommand }}
+  env:
+    ${{ each var in parameters.env }}:
+      ${{ var.key }}: ${{ var.value }}
