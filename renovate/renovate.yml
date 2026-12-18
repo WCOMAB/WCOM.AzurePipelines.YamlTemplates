@@ -2,7 +2,6 @@ parameters:
   renovateServiceConnection: ''
   renovateCommand: 'renovate'
   renovateDisplayName: 'Run Renovate'
-  workingDirectory: ''
   timeoutInMinutes: 0
   repositoriesJson: ''
   env: {}
@@ -16,8 +15,6 @@ steps:
     azureSubscription: ${{ parameters.renovateServiceConnection }}
     scriptType: pscore
     scriptLocation: inlineScript
-    ${{ if parameters.workingDirectory }}:
-      workingDirectory: ${{ parameters.workingDirectory }}
     inlineScript: |
       $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
       if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }

@@ -3,7 +3,6 @@ parameters:
   project: ''
   stageName: Renovate
   displayName: Renovate
-  workingDirectory: ''
   repositoriesJson: ''
   renovateServiceConnection: ''
   azdoMergerServiceConnection: ''
@@ -38,7 +37,6 @@ stages:
         renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
         renovateCommand: ${{ parameters.renovateCommand }}
         renovateDisplayName: ${{ parameters.renovateDisplayName }}
-        workingDirectory: ${{ parameters.workingDirectory }}
         timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
         repositoriesJson: ${{ parameters.repositoriesJson }}
         env: ${{ parameters.env }}

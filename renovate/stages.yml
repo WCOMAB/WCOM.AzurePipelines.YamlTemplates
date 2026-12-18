@@ -10,7 +10,6 @@ parameters:
   renovateCommand: 'renovate'
   rateLimitWaitSeconds: 0
   timeoutInMinutes: 0
-  runs: []
   repositories: {}
   env: {}
 
@@ -71,40 +70,3 @@ stages:
       rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
       timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
       env: ${{ parameters.env }}
-
-- ${{ elseif eq(length(parameters.runs), 0) }}:
-  - template: run_stage.yml
-    parameters:
-      organization: ${{ parameters.organization }}
-      project: ${{ parameters.project }}
-      renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
-      azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
-      azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
-      azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
-      gitUserEmail: ${{ parameters.gitUserEmail }}
-      gitUserName: ${{ parameters.gitUserName }}
-      renovateCommand: ${{ parameters.renovateCommand }}
-      rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
-      timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
-      env: ${{ parameters.env }}
-
-- ${{ else }}:
-  - ${{ each run in parameters.runs }}:
-    - template: run_stage.yml
-      parameters:
-        organization: ${{ parameters.organization }}
-        project: ${{ parameters.project }}
-        stageName: ${{ replace(run, '.', '_') }}
-        displayName: ${{ run }}
-        workingDirectory: ${{ run }}
-        renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
-        azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
-        azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
-        azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
-        gitUserEmail: ${{ parameters.gitUserEmail }}
-        gitUserName: ${{ parameters.gitUserName }}
-        renovateCommand: ${{ parameters.renovateCommand }}
-        renovateDisplayName: Run Renovate - ${{ run }}
-        rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
-        timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
-        env: ${{ parameters.env }}
