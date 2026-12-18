@@ -4,6 +4,11 @@ Azure DevOps Pipelines YAML template used to run Renovate and AzDoMerger. The jo
 
 The service connections must use Workload Identity Federation. Each Azure CLI step requests an Azure DevOps access token for the identity behind the connection.
 
+## Prerequisites
+
+- The Renovate and AzDoMerger identities each need a Basic license in Azure DevOps.
+- The Renovate service principal needs the Force Push permission on the target repositories.
+
 ## Parameters
 
  **Parameter**                 | **Type** | **Required** | **Default value**                         | **Description**
