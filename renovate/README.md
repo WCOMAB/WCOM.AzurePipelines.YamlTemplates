@@ -81,8 +81,8 @@ resources:
 stages:
 - template: renovate/stages.yml@templates
   parameters:
-    renovateServiceConnection: $(renovateServiceConnection)
-    azdoMergerServiceConnection: $(azdoMergerServiceConnection)
+    renovateServiceConnection: Renovate.AzDo
+    azdoMergerServiceConnection: AzDoMerger.AzDo
     gitUserEmail: renovate@example.com
 ```
 
@@ -114,8 +114,8 @@ resources:
 stages:
 - template: renovate/stages.yml@templates
   parameters:
-    renovateServiceConnection: $(renovateServiceConnection)
-    azdoMergerServiceConnection: $(azdoMergerServiceConnection)
+    renovateServiceConnection: Renovate.AzDo
+    azdoMergerServiceConnection: AzDoMerger.AzDo
     gitUserEmail: renovate@example.com
     rateLimitWaitSeconds: 120
     timeoutInMinutes: 240
@@ -135,8 +135,8 @@ stages:
 stages:
 - template: renovate/stages.yml@templates
   parameters:
-    renovateServiceConnection: $(renovateServiceConnection)
-    azdoMergerServiceConnection: $(azdoMergerServiceConnection)
+    renovateServiceConnection: Renovate.AzDo
+    azdoMergerServiceConnection: AzDoMerger.AzDo
     gitUserEmail: renovate@example.com
     repositories:
       - ProjectA/RepoOne
@@ -152,8 +152,8 @@ Each group is a stage. The pipeline starts with an AzDoMerger stage, then runs R
 stages:
 - template: renovate/stages.yml@templates
   parameters:
-    renovateServiceConnection: $(renovateServiceConnection)
-    azdoMergerServiceConnection: $(azdoMergerServiceConnection)
+    renovateServiceConnection: Renovate.AzDo
+    azdoMergerServiceConnection: AzDoMerger.AzDo
     gitUserEmail: renovate@example.com
     rateLimitWaitSeconds: 120
     timeoutInMinutes: 240
