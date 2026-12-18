@@ -31,4 +31,12 @@ steps:
         $project = '$(System.TeamProject)'
       }
 
-      azdomerger $organization $project '${{ parameters.azdoMergerAuthor }}' ${{ parameters.azdoMergerArguments }}
+      $azdoMergerAuthor = '${{ parameters.azdoMergerAuthor }}'
+      if (-not $azdoMergerAuthor) {
+        $headers = @{ Authorization = "Bearer $azdoToken" }
+        $connectionData = Invoke-RestMethod -Headers $headers -Uri "https://dev.azure.com/$organization/_apis/connectionData"
+        $azdoMergerAuthor = $connectionData.authenticatedUser.id
+        if (-not $azdoMergerAuthor) { throw "Failed to resolve Azure DevOps identity for the AzDoMerger service connection." }
+      }
+
+      azdomerger $organization $project $azdoMergerAuthor ${{ parameters.azdoMergerArguments }}

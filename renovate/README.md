@@ -15,7 +15,7 @@ The service connections must use Workload Identity Federation. Each Azure CLI st
 -------------------------------|----------|--------------|-------------------------------------------|-------------------------------------------
  renovateServiceConnection     | string   | Yes          |                                           | Azure Resource Manager service connection for the Renovate identity.
  azdoMergerServiceConnection   | string   | Yes          |                                           | Azure Resource Manager service connection for the AzDoMerger identity.
- azdoMergerAuthor              | string   | Yes          |                                           | Azure DevOps identity GUID of the AzDoMerger approver.
+ azdoMergerAuthor              | string   | No           |                                           | Azure DevOps identity GUID of the AzDoMerger approver. When omitted, taken from the AzDoMerger service connection token.
  organization                  | string   | No           |                                           | Azure DevOps organization. When omitted, taken from `System.CollectionUri`.
  project                       | string   | No           |                                           | Azure DevOps project. When omitted, taken from `System.TeamProject`.
  azdoMergerArguments           | string   | No           | '-p -m -v'                                | Extra arguments passed to `azdomerger`.
@@ -83,7 +83,6 @@ stages:
   parameters:
     renovateServiceConnection: $(renovateServiceConnection)
     azdoMergerServiceConnection: $(azdoMergerServiceConnection)
-    azdoMergerAuthor: $(azdoMergerAuthor)
     gitUserEmail: renovate@example.com
 ```
 
@@ -117,7 +116,6 @@ stages:
   parameters:
     renovateServiceConnection: $(renovateServiceConnection)
     azdoMergerServiceConnection: $(azdoMergerServiceConnection)
-    azdoMergerAuthor: $(azdoMergerAuthor)
     gitUserEmail: renovate@example.com
     rateLimitWaitSeconds: 120
     timeoutInMinutes: 240
@@ -139,7 +137,6 @@ stages:
   parameters:
     renovateServiceConnection: $(renovateServiceConnection)
     azdoMergerServiceConnection: $(azdoMergerServiceConnection)
-    azdoMergerAuthor: $(azdoMergerAuthor)
     gitUserEmail: renovate@example.com
     repositories:
       - ProjectA/RepoOne
@@ -157,7 +154,6 @@ stages:
   parameters:
     renovateServiceConnection: $(renovateServiceConnection)
     azdoMergerServiceConnection: $(azdoMergerServiceConnection)
-    azdoMergerAuthor: $(azdoMergerAuthor)
     gitUserEmail: renovate@example.com
     rateLimitWaitSeconds: 120
     timeoutInMinutes: 240
