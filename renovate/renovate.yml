@@ -24,7 +24,6 @@ steps:
       Write-Host "##vso[task.setsecret]$azdoToken"
       $env:RENOVATE_TOKEN = $azdoToken
       $env:token = $azdoToken
-      ${{ if parameters.repositoriesJson }}:
       $env:RENOVATE_REPOSITORIES = @'
       ${{ parameters.repositoriesJson }}
       '@
