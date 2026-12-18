@@ -1,0 +1,12 @@
+parameters:
+  gitUserEmail: ''
+  gitUserName: 'Renovate Bot'
+
+steps:
+- task: Bash@3
+  displayName: Setup GIT
+  inputs:
+    targetType: inline
+    script: |
+      git config --global user.email '${{ parameters.gitUserEmail }}'
+      git config --global user.name '${{ parameters.gitUserName }}'

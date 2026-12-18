@@ -1,0 +1,42 @@
+parameters:
+  organization: ''
+  project: ''
+  azdoMergerServiceConnection: ''
+  azdoMergerAuthor: ''
+  azdoMergerArguments: '-p -m -v'
+  timeoutInMinutes: 0
+
+steps:
+- task: AzureCLI@2
+  displayName: Run AzDoMerger
+  ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+    timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+  inputs:
+    azureSubscription: ${{ parameters.azdoMergerServiceConnection }}
+    scriptType: pscore
+    scriptLocation: inlineScript
+    inlineScript: |
+      $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
+      if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
+      Write-Host "##vso[task.setsecret]$azdoToken"
+      $env:BEARER_TOKEN = $azdoToken
+
+      $organization = '${{ parameters.organization }}'
+      if (-not $organization) {
+        $organization = ([uri]'$(System.CollectionUri)').AbsolutePath.Trim('/').Split('/')[0]
+      }
+
+      $project = '${{ parameters.project }}'
+      if (-not $project) {
+        $project = '$(System.TeamProject)'
+      }
+
+      $azdoMergerAuthor = '${{ parameters.azdoMergerAuthor }}'
+      if (-not $azdoMergerAuthor) {
+        $headers = @{ Authorization = "Bearer $azdoToken" }
+        $connectionData = Invoke-RestMethod -Headers $headers -Uri "https://dev.azure.com/$organization/_apis/connectionData"
+        $azdoMergerAuthor = $connectionData.authenticatedUser.id
+        if (-not $azdoMergerAuthor) { throw "Failed to resolve Azure DevOps identity for the AzDoMerger service connection." }
+      }
+
+      azdomerger $organization $project $azdoMergerAuthor ${{ parameters.azdoMergerArguments }}
