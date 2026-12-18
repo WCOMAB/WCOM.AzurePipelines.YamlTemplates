@@ -11,7 +11,7 @@ parameters:
   rateLimitWaitSeconds: 0
   timeoutInMinutes: 0
   runs: []
-  repositories: []
+  repositories: {}
   env: {}
 
 stages:
@@ -34,15 +34,15 @@ stages:
         azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
         timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
 
-- ${{ if and(gt(length(parameters.repositories), 0), parameters.repositories[0].group) }}:
+- ${{ if and(gt(length(parameters.repositories), 0), startsWith(convertToJson(parameters.repositories), '{')) }}:
   - ${{ each group in parameters.repositories }}:
     - template: run_stage.yml
       parameters:
         organization: ${{ parameters.organization }}
         project: ${{ parameters.project }}
-        stageName: ${{ replace(group.group, '.', '_') }}
-        displayName: ${{ group.group }}
-        repositoriesJson: ${{ convertToJson(group.repositories) }}
+        stageName: ${{ replace(group.key, '.', '_') }}
+        displayName: ${{ group.key }}
+        repositoriesJson: ${{ convertToJson(group.value) }}
         renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
         azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
         azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
@@ -50,7 +50,7 @@ stages:
         gitUserEmail: ${{ parameters.gitUserEmail }}
         gitUserName: ${{ parameters.gitUserName }}
         renovateCommand: ${{ parameters.renovateCommand }}
-        renovateDisplayName: Run Renovate - ${{ group.group }}
+        renovateDisplayName: Run Renovate - ${{ group.key }}
         rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
         timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
         env: ${{ parameters.env }}

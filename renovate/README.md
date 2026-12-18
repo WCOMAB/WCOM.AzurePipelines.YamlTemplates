@@ -1,6 +1,6 @@
 # Overview
 
-Azure DevOps Pipelines YAML template used to run Renovate and AzDoMerger. The pipeline configures Git, merges open Renovate pull requests, runs Renovate, then merges again. Consumers start from `stages.yml`. The pipeline always starts with an AzDoMerger stage. When `runs` is set, each working directory is a stage. When `repositories` is set, the repository list is passed to Renovate and `runs` is ignored. Grouped repositories are one stage per group. Dots in `runs` and group names are replaced with underscores in the stage name. The display name keeps the original value.
+Azure DevOps Pipelines YAML template used to run Renovate and AzDoMerger. The pipeline configures Git, merges open Renovate pull requests, runs Renovate, then merges again. Consumers start from `stages.yml`. The pipeline always starts with an AzDoMerger stage. When `runs` is set, each working directory is a stage. When `repositories` is set, the repository list is passed to Renovate and `runs` is ignored. Grouped repositories are a map of group name to repository list, and each group is a stage. Dots in `runs` and group names are replaced with underscores in the stage name. The display name keeps the original value.
 
 The service connections must use Workload Identity Federation. Each Azure CLI step requests an Azure DevOps access token for the identity behind the connection.
 
@@ -25,7 +25,7 @@ The service connections must use Workload Identity Federation. Each Azure CLI st
  rateLimitWaitSeconds          | number   | No           | 0                                         | Seconds to wait between AzDoMerger and Renovate. `0` skips the wait.
  timeoutInMinutes              | number   | No           | 0                                         | Step timeout in minutes. `0` keeps the default task timeout.
  runs                          | array    | No           | []                                        | Working directories to run Renovate in. Each entry is a stage. When empty, Renovate runs once from the repository root. Ignored when `repositories` is set.
- repositories                  | array    | No           | []                                        | Repositories for Renovate. A flat list of `Project/Repo` strings is one Renovate stage. A list of groups with `group` and `repositories` is one stage per group. When set, the template writes the current list to `RENOVATE_REPOSITORIES` as JSON. `config.js` must read that variable.
+ repositories                  | object   | No           | {}                                        | Repositories for Renovate. A flat list of `Project/Repo` strings is one Renovate stage. A map of group name to repository list is one stage per group. When set, the template writes the current list to `RENOVATE_REPOSITORIES` as JSON. `config.js` must read that variable.
  env                           | object   | No           |                                           | Extra environment variables passed to the Renovate step.
 
 When `repositories` is set, `config.js` must read `RENOVATE_REPOSITORIES`. Keep the current repository list as the fallback when the pipeline does not pass `repositories`:
@@ -162,12 +162,10 @@ stages:
     rateLimitWaitSeconds: 120
     timeoutInMinutes: 240
     repositories:
-      - group: Common
-        repositories:
-          - Common/Bicep.Networking
-          - Common/Events
-      - group: WCOM
-        repositories:
-          - WCOM/Delivery.Apim
-          - WCOM/Delivery.CloudProcess
+      Common:
+        - Common/Bicep.Networking
+        - Common/Events
+      WCOM:
+        - WCOM/Delivery.Apim
+        - WCOM/Delivery.CloudProcess
 ```
