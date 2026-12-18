@@ -1,6 +1,6 @@
 # Overview
 
-Azure DevOps Pipelines YAML template used to run Renovate and AzDoMerger. The pipeline configures Git, merges open Renovate pull requests, runs Renovate, then merges again. Consumers start from `stages.yml`. When `runs` is set, each working directory is a stage. When `repositories` is set, the repository list is passed to Renovate and `runs` is ignored. Grouped repositories are one stage per group.
+Azure DevOps Pipelines YAML template used to run Renovate and AzDoMerger. The pipeline configures Git, merges open Renovate pull requests, runs Renovate, then merges again. Consumers start from `stages.yml`. The pipeline always starts with an AzDoMerger stage. When `runs` is set, each working directory is a stage. When `repositories` is set, the repository list is passed to Renovate and `runs` is ignored. Grouped repositories are one stage per group. Dots in `runs` and group names are replaced with underscores in the stage name. The display name keeps the original value.
 
 The service connections must use Workload Identity Federation. Each Azure CLI step requests an Azure DevOps access token for the identity behind the connection.
 
@@ -27,13 +27,19 @@ The service connections must use Workload Identity Federation. Each Azure CLI st
  repositories                  | array    | No           | []                                        | Repositories for Renovate. A flat list of `Project/Repo` strings is one Renovate stage. A list of groups with `group` and `repositories` is one stage per group. When set, the template writes the current list to `RENOVATE_REPOSITORIES` as JSON. `config.js` must read that variable.
  env                           | object   | No           |                                           | Extra environment variables passed to the Renovate step.
 
-`config.js` can take the pipeline list with:
+When `repositories` is set, `config.js` must read `RENOVATE_REPOSITORIES`. Keep the current repository list as the fallback when the pipeline does not pass `repositories`:
 
 ```js
-repositories: process.env.RENOVATE_REPOSITORIES
-  ? JSON.parse(process.env.RENOVATE_REPOSITORIES)
-  : [],
+const pipelineRepositories = process.env.RENOVATE_REPOSITORIES?.trim();
+
+repositories: pipelineRepositories
+  ? JSON.parse(pipelineRepositories)
+  : [
+      "ProjectA/RepoOne",
+    ],
 ```
+
+A flat pipeline list writes every repository to `RENOVATE_REPOSITORIES`. A grouped list writes only the current group's repositories.
 
 ## Templates
 
@@ -125,6 +131,8 @@ stages:
 
 ### Repositories from the pipeline
 
+`config.js` must read `RENOVATE_REPOSITORIES`.
+
 ```yaml
 stages:
 - template: renovate/stages.yml@templates
@@ -141,7 +149,7 @@ stages:
 
 ### Grouped repositories
 
-Each group is a stage. The pipeline starts with an AzDoMerger stage, then runs Renovate and AzDoMerger in each group stage.
+Each group is a stage. The pipeline starts with an AzDoMerger stage, then runs Renovate and AzDoMerger in each group stage. `config.js` must read `RENOVATE_REPOSITORIES`.
 
 ```yaml
 stages:
