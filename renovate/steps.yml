@@ -1,0 +1,170 @@
+parameters:
+  organization: ''
+  project: ''
+  renovateServiceConnection: ''
+  azdoMergerServiceConnection: ''
+  azdoMergerAuthor: ''
+  azdoMergerArguments: '-p -m -v'
+  gitUserEmail: ''
+  gitUserName: 'Renovate Bot'
+  renovateCommand: 'npx -c ''pwsh -File renovate.ps1'''
+  rateLimitWaitSeconds: 0
+  timeoutInMinutes: 0
+  runs: []
+  env: {}
+
+steps:
+- task: Bash@3
+  displayName: Setup GIT
+  inputs:
+    targetType: inline
+    script: |
+      git config --global user.email '${{ parameters.gitUserEmail }}'
+      git config --global user.name '${{ parameters.gitUserName }}'
+
+- task: AzureCLI@2
+  displayName: Run AzDoMerger
+  ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+    timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+  inputs:
+    azureSubscription: ${{ parameters.azdoMergerServiceConnection }}
+    scriptType: pscore
+    scriptLocation: inlineScript
+    inlineScript: |
+      $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
+      if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
+      Write-Host "##vso[task.setsecret]$azdoToken"
+      $env:BEARER_TOKEN = $azdoToken
+
+      $organization = '${{ parameters.organization }}'
+      if (-not $organization) {
+        $organization = ([uri]'$(System.CollectionUri)').AbsolutePath.Trim('/').Split('/')[0]
+      }
+
+      $project = '${{ parameters.project }}'
+      if (-not $project) {
+        $project = '$(System.TeamProject)'
+      }
+
+      azdomerger $organization $project '${{ parameters.azdoMergerAuthor }}' ${{ parameters.azdoMergerArguments }}
+
+- ${{ if eq(length(parameters.runs), 0) }}:
+  - ${{ if gt(parameters.rateLimitWaitSeconds, 0) }}:
+    - task: Bash@3
+      displayName: Rate limit wait
+      inputs:
+        targetType: inline
+        script: sleep ${{ parameters.rateLimitWaitSeconds }}
+
+  - task: AzureCLI@2
+    displayName: Run Renovate
+    ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+      timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+    inputs:
+      azureSubscription: ${{ parameters.renovateServiceConnection }}
+      scriptType: pscore
+      scriptLocation: inlineScript
+      inlineScript: |
+        $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
+        if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
+        Write-Host "##vso[task.setsecret]$azdoToken"
+        $env:RENOVATE_TOKEN = $azdoToken
+        $env:token = $azdoToken
+        ${{ parameters.renovateCommand }}
+    env:
+      ${{ each var in parameters.env }}:
+        ${{ var.key }}: ${{ var.value }}
+
+  - ${{ if gt(parameters.rateLimitWaitSeconds, 0) }}:
+    - task: Bash@3
+      displayName: Rate limit wait
+      inputs:
+        targetType: inline
+        script: sleep ${{ parameters.rateLimitWaitSeconds }}
+
+  - task: AzureCLI@2
+    displayName: Run AzDoMerger
+    ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+      timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+    inputs:
+      azureSubscription: ${{ parameters.azdoMergerServiceConnection }}
+      scriptType: pscore
+      scriptLocation: inlineScript
+      inlineScript: |
+        $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
+        if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
+        Write-Host "##vso[task.setsecret]$azdoToken"
+        $env:BEARER_TOKEN = $azdoToken
+
+        $organization = '${{ parameters.organization }}'
+        if (-not $organization) {
+          $organization = ([uri]'$(System.CollectionUri)').AbsolutePath.Trim('/').Split('/')[0]
+        }
+
+        $project = '${{ parameters.project }}'
+        if (-not $project) {
+          $project = '$(System.TeamProject)'
+        }
+
+        azdomerger $organization $project '${{ parameters.azdoMergerAuthor }}' ${{ parameters.azdoMergerArguments }}
+
+- ${{ each run in parameters.runs }}:
+  - ${{ if gt(parameters.rateLimitWaitSeconds, 0) }}:
+    - task: Bash@3
+      displayName: Rate limit wait
+      inputs:
+        targetType: inline
+        script: sleep ${{ parameters.rateLimitWaitSeconds }}
+
+  - task: AzureCLI@2
+    displayName: Run Renovate - ${{ run }}
+    ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+      timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+    inputs:
+      azureSubscription: ${{ parameters.renovateServiceConnection }}
+      scriptType: pscore
+      scriptLocation: inlineScript
+      workingDirectory: ${{ run }}
+      inlineScript: |
+        $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
+        if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
+        Write-Host "##vso[task.setsecret]$azdoToken"
+        $env:RENOVATE_TOKEN = $azdoToken
+        $env:token = $azdoToken
+        ${{ parameters.renovateCommand }}
+    env:
+      ${{ each var in parameters.env }}:
+        ${{ var.key }}: ${{ var.value }}
+
+  - ${{ if gt(parameters.rateLimitWaitSeconds, 0) }}:
+    - task: Bash@3
+      displayName: Rate limit wait
+      inputs:
+        targetType: inline
+        script: sleep ${{ parameters.rateLimitWaitSeconds }}
+
+  - task: AzureCLI@2
+    displayName: Run AzDoMerger
+    ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+      timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+    inputs:
+      azureSubscription: ${{ parameters.azdoMergerServiceConnection }}
+      scriptType: pscore
+      scriptLocation: inlineScript
+      inlineScript: |
+        $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
+        if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
+        Write-Host "##vso[task.setsecret]$azdoToken"
+        $env:BEARER_TOKEN = $azdoToken
+
+        $organization = '${{ parameters.organization }}'
+        if (-not $organization) {
+          $organization = ([uri]'$(System.CollectionUri)').AbsolutePath.Trim('/').Split('/')[0]
+        }
+
+        $project = '${{ parameters.project }}'
+        if (-not $project) {
+          $project = '$(System.TeamProject)'
+        }
+
+        azdomerger $organization $project '${{ parameters.azdoMergerAuthor }}' ${{ parameters.azdoMergerArguments }}
