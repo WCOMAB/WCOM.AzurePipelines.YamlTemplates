@@ -1,0 +1,110 @@
+parameters:
+  organization: ''
+  project: ''
+  renovateServiceConnection: ''
+  azdoMergerServiceConnection: ''
+  azdoMergerAuthor: ''
+  azdoMergerArguments: '-p -m -v'
+  gitUserEmail: ''
+  gitUserName: 'Renovate Bot'
+  renovateCommand: 'npx -c ''pwsh -File renovate.ps1'''
+  rateLimitWaitSeconds: 0
+  timeoutInMinutes: 0
+  runs: []
+  repositories: []
+  env: {}
+
+stages:
+- stage: AzDoMerger
+  displayName: AzDoMerger
+  jobs:
+  - job: AzDoMerger
+    steps:
+    - template: git.yml
+      parameters:
+        gitUserEmail: ${{ parameters.gitUserEmail }}
+        gitUserName: ${{ parameters.gitUserName }}
+
+    - template: azdomerger.yml
+      parameters:
+        organization: ${{ parameters.organization }}
+        project: ${{ parameters.project }}
+        azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
+        azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
+        azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
+        timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+
+- ${{ if and(gt(length(parameters.repositories), 0), startsWith(convertToJson(parameters.repositories), '[{')) }}:
+  - ${{ each group in parameters.repositories }}:
+    - template: run_stage.yml
+      parameters:
+        organization: ${{ parameters.organization }}
+        project: ${{ parameters.project }}
+        stageName: ${{ replace(group.group, '.', '_') }}
+        displayName: ${{ group.group }}
+        repositoriesJson: ${{ convertToJson(group.repositories) }}
+        renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
+        azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
+        azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
+        azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
+        gitUserEmail: ${{ parameters.gitUserEmail }}
+        gitUserName: ${{ parameters.gitUserName }}
+        renovateCommand: ${{ parameters.renovateCommand }}
+        renovateDisplayName: Run Renovate - ${{ group.group }}
+        rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
+        timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+        env: ${{ parameters.env }}
+
+- ${{ elseif gt(length(parameters.repositories), 0) }}:
+  - template: run_stage.yml
+    parameters:
+      organization: ${{ parameters.organization }}
+      project: ${{ parameters.project }}
+      repositoriesJson: ${{ convertToJson(parameters.repositories) }}
+      renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
+      azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
+      azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
+      azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
+      gitUserEmail: ${{ parameters.gitUserEmail }}
+      gitUserName: ${{ parameters.gitUserName }}
+      renovateCommand: ${{ parameters.renovateCommand }}
+      rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
+      timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+      env: ${{ parameters.env }}
+
+- ${{ elseif eq(length(parameters.runs), 0) }}:
+  - template: run_stage.yml
+    parameters:
+      organization: ${{ parameters.organization }}
+      project: ${{ parameters.project }}
+      renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
+      azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
+      azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
+      azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
+      gitUserEmail: ${{ parameters.gitUserEmail }}
+      gitUserName: ${{ parameters.gitUserName }}
+      renovateCommand: ${{ parameters.renovateCommand }}
+      rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
+      timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+      env: ${{ parameters.env }}
+
+- ${{ else }}:
+  - ${{ each run in parameters.runs }}:
+    - template: run_stage.yml
+      parameters:
+        organization: ${{ parameters.organization }}
+        project: ${{ parameters.project }}
+        stageName: ${{ replace(run, '.', '_') }}
+        displayName: ${{ run }}
+        workingDirectory: ${{ run }}
+        renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
+        azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
+        azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
+        azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
+        gitUserEmail: ${{ parameters.gitUserEmail }}
+        gitUserName: ${{ parameters.gitUserName }}
+        renovateCommand: ${{ parameters.renovateCommand }}
+        renovateDisplayName: Run Renovate - ${{ run }}
+        rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
+        timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+        env: ${{ parameters.env }}

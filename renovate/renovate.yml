@@ -4,6 +4,7 @@ parameters:
   renovateDisplayName: 'Run Renovate'
   workingDirectory: ''
   timeoutInMinutes: 0
+  repositoriesJson: ''
   env: {}
 
 steps:
@@ -25,5 +26,7 @@ steps:
       $env:token = $azdoToken
       ${{ parameters.renovateCommand }}
   env:
+    ${{ if parameters.repositoriesJson }}:
+      RENOVATE_REPOSITORIES: '${{ parameters.repositoriesJson }}'
     ${{ each var in parameters.env }}:
       ${{ var.key }}: ${{ var.value }}

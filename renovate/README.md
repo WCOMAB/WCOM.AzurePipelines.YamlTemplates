@@ -1,6 +1,6 @@
 # Overview
 
-Azure DevOps Pipelines YAML template used to run Renovate and AzDoMerger. The job configures Git, merges open Renovate pull requests, runs Renovate, then merges again. When `runs` is set, Renovate is executed once per working directory.
+Azure DevOps Pipelines YAML template used to run Renovate and AzDoMerger. The pipeline configures Git, merges open Renovate pull requests, runs Renovate, then merges again. Consumers start from `stages.yml`. When `runs` is set, each working directory is a stage. When `repositories` is set, the repository list is passed to Renovate and `runs` is ignored. Grouped repositories are one stage per group.
 
 The service connections must use Workload Identity Federation. Each Azure CLI step requests an Azure DevOps access token for the identity behind the connection.
 
@@ -23,12 +23,22 @@ The service connections must use Workload Identity Federation. Each Azure CLI st
  renovateCommand               | string   | No           | `npx -c 'pwsh -File renovate.ps1'`        | Command used to start Renovate.
  rateLimitWaitSeconds          | number   | No           | 0                                         | Seconds to wait between AzDoMerger and Renovate. `0` skips the wait.
  timeoutInMinutes              | number   | No           | 0                                         | Step timeout in minutes. `0` keeps the default task timeout.
- runs                          | array    | No           | []                                        | Working directories to run Renovate in. When empty, Renovate runs once from the repository root.
+ runs                          | array    | No           | []                                        | Working directories to run Renovate in. Each entry is a stage. When empty, Renovate runs once from the repository root. Ignored when `repositories` is set.
+ repositories                  | array    | No           | []                                        | Repositories for Renovate. A flat list of `Project/Repo` strings is one Renovate stage. A list of groups with `group` and `repositories` is one stage per group. When set, the template writes the current list to `RENOVATE_REPOSITORIES` as JSON. `config.js` must read that variable.
  env                           | object   | No           |                                           | Extra environment variables passed to the Renovate step.
+
+`config.js` can take the pipeline list with:
+
+```js
+repositories: process.env.RENOVATE_REPOSITORIES
+  ? JSON.parse(process.env.RENOVATE_REPOSITORIES)
+  : [],
+```
 
 ## Templates
 
-- [steps.yml](steps.yml) - Full Renovate job: Git setup, AzDoMerger, Renovate, AzDoMerger.
+- [stages.yml](stages.yml) - Entry point. AzDoMerger stage, then Renovate stages.
+- [run_stage.yml](run_stage.yml) - One Renovate stage: Git setup, Renovate, AzDoMerger.
 - [git.yml](git.yml) - Configure Git user name and email.
 - [azdomerger.yml](azdomerger.yml) - Acquire a bearer token and run AzDoMerger.
 - [renovate.yml](renovate.yml) - Acquire a bearer token and run Renovate.
@@ -61,8 +71,8 @@ resources:
       name: WCOMAB/WCOM.AzurePipelines.YamlTemplates
       ref: refs/heads/main
 
-steps:
-- template: renovate/steps.yml@templates
+stages:
+- template: renovate/stages.yml@templates
   parameters:
     renovateServiceConnection: $(renovateServiceConnection)
     azdoMergerServiceConnection: $(azdoMergerServiceConnection)
@@ -95,8 +105,8 @@ resources:
       name: WCOMAB/WCOM.AzurePipelines.YamlTemplates
       ref: refs/heads/main
 
-steps:
-- template: renovate/steps.yml@templates
+stages:
+- template: renovate/stages.yml@templates
   parameters:
     renovateServiceConnection: $(renovateServiceConnection)
     azdoMergerServiceConnection: $(azdoMergerServiceConnection)
@@ -111,4 +121,45 @@ steps:
       - ProjectA
       - ProjectB
       - ProjectC
+```
+
+### Repositories from the pipeline
+
+```yaml
+stages:
+- template: renovate/stages.yml@templates
+  parameters:
+    renovateServiceConnection: $(renovateServiceConnection)
+    azdoMergerServiceConnection: $(azdoMergerServiceConnection)
+    azdoMergerAuthor: $(azdoMergerAuthor)
+    gitUserEmail: renovate@example.com
+    repositories:
+      - ProjectA/RepoOne
+      - ProjectA/RepoTwo
+      - ProjectB/RepoThree
+```
+
+### Grouped repositories
+
+Each group is a stage. The pipeline starts with an AzDoMerger stage, then runs Renovate and AzDoMerger in each group stage.
+
+```yaml
+stages:
+- template: renovate/stages.yml@templates
+  parameters:
+    renovateServiceConnection: $(renovateServiceConnection)
+    azdoMergerServiceConnection: $(azdoMergerServiceConnection)
+    azdoMergerAuthor: $(azdoMergerAuthor)
+    gitUserEmail: renovate@example.com
+    rateLimitWaitSeconds: 120
+    timeoutInMinutes: 240
+    repositories:
+      - group: Common
+        repositories:
+          - Common/Bicep.Networking
+          - Common/Events
+      - group: WCOM
+        repositories:
+          - WCOM/Delivery.Apim
+          - WCOM/Delivery.CloudProcess
 ```

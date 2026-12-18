@@ -1,0 +1,57 @@
+parameters:
+  organization: ''
+  project: ''
+  stageName: Renovate
+  displayName: Renovate
+  workingDirectory: ''
+  repositoriesJson: ''
+  renovateServiceConnection: ''
+  azdoMergerServiceConnection: ''
+  azdoMergerAuthor: ''
+  azdoMergerArguments: '-p -m -v'
+  gitUserEmail: ''
+  gitUserName: 'Renovate Bot'
+  renovateCommand: 'npx -c ''pwsh -File renovate.ps1'''
+  renovateDisplayName: Run Renovate
+  rateLimitWaitSeconds: 0
+  timeoutInMinutes: 0
+  env: {}
+
+stages:
+- stage: ${{ parameters.stageName }}
+  displayName: ${{ parameters.displayName }}
+  jobs:
+  - job: Renovate
+    displayName: ${{ parameters.displayName }}
+    steps:
+    - template: git.yml
+      parameters:
+        gitUserEmail: ${{ parameters.gitUserEmail }}
+        gitUserName: ${{ parameters.gitUserName }}
+
+    - template: wait.yml
+      parameters:
+        rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
+
+    - template: renovate.yml
+      parameters:
+        renovateServiceConnection: ${{ parameters.renovateServiceConnection }}
+        renovateCommand: ${{ parameters.renovateCommand }}
+        renovateDisplayName: ${{ parameters.renovateDisplayName }}
+        workingDirectory: ${{ parameters.workingDirectory }}
+        timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+        repositoriesJson: ${{ parameters.repositoriesJson }}
+        env: ${{ parameters.env }}
+
+    - template: wait.yml
+      parameters:
+        rateLimitWaitSeconds: ${{ parameters.rateLimitWaitSeconds }}
+
+    - template: azdomerger.yml
+      parameters:
+        organization: ${{ parameters.organization }}
+        project: ${{ parameters.project }}
+        azdoMergerServiceConnection: ${{ parameters.azdoMergerServiceConnection }}
+        azdoMergerAuthor: ${{ parameters.azdoMergerAuthor }}
+        azdoMergerArguments: ${{ parameters.azdoMergerArguments }}
+        timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
