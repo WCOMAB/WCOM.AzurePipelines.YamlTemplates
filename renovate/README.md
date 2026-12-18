@@ -7,7 +7,6 @@ The service connections must use Workload Identity Federation. Each Azure CLI st
 ## Prerequisites
 
 - The Renovate and AzDoMerger identities each need a Basic license in Azure DevOps.
-- The Renovate service principal needs the Force Push permission on the target repositories.
 
 ## Parameters
 
