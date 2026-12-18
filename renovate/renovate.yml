@@ -1,0 +1,33 @@
+parameters:
+  renovateServiceConnection: ''
+  renovateCommand: 'renovate'
+  renovateDisplayName: 'Run Renovate'
+  timeoutInMinutes: 0
+  repositoriesJson: ''
+  env: {}
+
+steps:
+- task: AzureCLI@2
+  displayName: ${{ parameters.renovateDisplayName }}
+  ${{ if gt(parameters.timeoutInMinutes, 0) }}:
+    timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+  inputs:
+    azureSubscription: ${{ parameters.renovateServiceConnection }}
+    scriptType: pscore
+    scriptLocation: inlineScript
+    inlineScript: |
+      $azdoToken = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv
+      if (-not $azdoToken) { throw "Failed to acquire Azure DevOps access token." }
+      Write-Host "##vso[task.setsecret]$azdoToken"
+      $env:RENOVATE_TOKEN = $azdoToken
+      $env:token = $azdoToken
+      $env:RENOVATE_REPOSITORIES = @'
+      ${{ parameters.repositoriesJson }}
+      '@
+      if (-not $env:RENOVATE_TOKEN) { throw "RENOVATE_TOKEN environment variable is not set" }
+      Write-Host "Running Renovate..."
+      ${{ parameters.renovateCommand }}
+      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  env:
+    ${{ each var in parameters.env }}:
+      ${{ var.key }}: ${{ var.value }}
